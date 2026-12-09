@@ -1,0 +1,13 @@
+open Core
+
+let () =
+  print_endline
+    (String.concat [ "Day1: "; Int.to_string Day1.x; ", "; Int.to_string Day1.y ]);
+  print_endline
+    (String.concat
+       [ "Day2: "; Int.to_string (fst Day2.p1); ", "; Int.to_string (fst Day2.p2) ]);
+  print_endline
+    (String.concat [ "Day3: "; Int.to_string Day3.p1; ", "; Int.to_string Day3.p2 ]);
+  print_endline
+    (String.concat [ "Day4: "; Int.to_string Day4.p1; ", "; Int.to_string Day4.p2 ])
+;;
