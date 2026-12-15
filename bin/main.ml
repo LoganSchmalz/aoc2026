@@ -11,5 +11,16 @@ let () =
   print_endline
     (String.concat [ "Day4: "; Int.to_string Day4.p1; ", "; Int.to_string Day4.p2 ]);
   print_endline
-    (String.concat [ "Day5: "; Int.to_string Day5.p1; ", "; Int.to_string Day5.p2 ])
+    (String.concat [ "Day5: "; Int.to_string Day5.p1; ", "; Int.to_string Day5.p2 ]);
+  print_endline
+    (String.concat
+       [ "Day6: "
+       ; Int.to_string Day6.p1
+       ; ", "
+       ; "("
+       ; Int.to_string (fst Day6.p2)
+       ; ","
+       ; Int.to_string (snd Day6.p2)
+       ; ")"
+       ])
 ;;
