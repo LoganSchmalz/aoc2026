@@ -93,7 +93,6 @@ let p1 =
 
 let num_nodes = List.length (Hashtbl.keys graph)
 let width = Int.of_float_unchecked (Float.sqrt (Float.of_int num_nodes))
-(* let test = print_endline (Int.to_string num_nodes) *)
 
 let print_set set =
   print_endline (String.concat ~sep:", " (List.map (Set.to_list set) ~f:Int.to_string))
@@ -164,38 +163,17 @@ let grid, one, two, three =
           | 2 -> two := i, j
           | 3 -> three := i, j
           | _ -> ()
-        done);
-      ()
-      (*; print_endline
-        (String.concat ~sep:", " (List.map (Array.to_list grid.(i)) ~f:Int.to_string)) *)
+        done)
     done;
     grid, !one, !two, !three
   | _ -> failwith "bad"
 ;;
 
-(* let test_print_anchors =
-  print_endline
-    (String.concat [ "1: "; Int.to_string (fst one); ", "; Int.to_string (snd one) ]);
-  print_endline
-    (String.concat [ "2: "; Int.to_string (fst two); ", "; Int.to_string (snd two) ]);
-  print_endline
-    (String.concat [ "3: "; Int.to_string (fst three); ", "; Int.to_string (snd three) ])
-;; *)
-
-let unmodified = grid
-let flipped_x = Array.map grid ~f:Array.rev
-let flipped_y = Array.rev grid
-let transpose = Array.transpose_exn grid
-let antitranspose = Array.rev (Array.map (Array.transpose_exn grid) ~f:Array.rev)
-let rotated90 = Array.map (Array.transpose_exn grid) ~f:Array.rev
-let rotated180 = Array.rev flipped_x
-let rotated270 = Array.transpose_exn (Array.map grid ~f:Array.rev)
-
 let grid_find grid n =
   let x, y = ref (-1), ref (-1) in
   (try
      for i = 0 to Array.length grid - 1 do
-       for j = 0 to Array.length grid - 1 do
+       for j = 0 to Array.length grid.(0) - 1 do
          if grid.(i).(j) = n
          then (
            x := i;
@@ -231,6 +209,24 @@ let grid_find_exn grid n =
   | _, _ -> !x, !y
 ;;
 
+let anchors =
+  In_channel.read_lines "./inputs/day6p2.txt"
+  |> List.map ~f:(fun s ->
+    match List.map (String.split s ~on:',') ~f:Int.of_string with
+    | [ x; y ] -> x, y
+    | _ -> failwith "bad")
+  |> List.to_array
+;;
+
+let unmodified = grid
+let flipped_x = Array.map grid ~f:Array.rev
+let flipped_y = Array.rev grid
+let transpose = Array.transpose_exn grid
+let antitranspose = Array.rev (Array.map (Array.transpose_exn grid) ~f:Array.rev)
+let rotated90 = Array.map (Array.transpose_exn grid) ~f:Array.rev
+let rotated180 = Array.rev flipped_x
+let rotated270 = Array.transpose_exn (Array.map grid ~f:Array.rev)
+
 let grids =
   [ unmodified
   ; flipped_x
@@ -248,15 +244,6 @@ let no_dup_check =
     List.contains_dup grids ~compare:(fun a b ->
       Bool.to_int (not (Array.equal (Array.equal Int.equal) a b)))
   then failwith "bad"
-;;
-
-let anchors =
-  In_channel.read_lines "./inputs/day6p2.txt"
-  |> List.map ~f:(fun s ->
-    match List.map (String.split s ~on:',') ~f:Int.of_string with
-    | [ x; y ] -> x, y
-    | _ -> failwith "bad")
-  |> List.to_array
 ;;
 
 let matching_grid =
@@ -278,14 +265,62 @@ let matching_grid =
     else false)
 ;;
 
-(* let test_print_match =
-  Array.iter matching_grid ~f:(fun a ->
-    print_endline (String.concat ~sep:", " (List.map (Array.to_list a) ~f:Int.to_string)))
-;; *)
-
 let p2 =
   let x, y = grid_find_exn matching_grid 1 in
   let offset_x, offset_y = fst anchors.(0) - x, snd anchors.(0) - y in
   let a, b = grid_find_exn matching_grid 2026 in
   a + offset_x, b + offset_y
 ;;
+
+(* linear algebra solution below *)
+let x2026, y2026 = grid_find_exn grid 2026
+
+let (a, b, c), (d, e, f) =
+  let augmented = Array.make_matrix ~dimx:3 ~dimy:5 1.0 in
+  augmented.(0).(0) <- Float.of_int (fst one);
+  augmented.(0).(1) <- Float.of_int (snd one);
+  augmented.(1).(0) <- Float.of_int (fst two);
+  augmented.(1).(1) <- Float.of_int (snd two);
+  augmented.(2).(0) <- Float.of_int (fst three);
+  augmented.(2).(1) <- Float.of_int (snd three);
+  augmented.(0).(3) <- Float.of_int (fst anchors.(0));
+  augmented.(0).(4) <- Float.of_int (snd anchors.(0));
+  augmented.(1).(3) <- Float.of_int (fst anchors.(1));
+  augmented.(1).(4) <- Float.of_int (snd anchors.(1));
+  augmented.(2).(3) <- Float.of_int (fst anchors.(2));
+  augmented.(2).(4) <- Float.of_int (snd anchors.(2));
+  for col = 0 to 2 do
+    let candidates =
+      List.init (3 - col) ~f:(fun i ->
+        let r = col + i in
+        Float.abs augmented.(r).(col), r)
+    in
+    let pivot_row =
+      match List.max_elt candidates ~compare:(fun (x, _) (y, _) -> Float.compare x y) with
+      | Some (_, r) -> r
+      | None -> failwith "bad"
+    in
+    if Float.(abs augmented.(pivot_row).(col) < 1e-9)
+    then failwith "singular matrix"
+    else (
+      Array.swap augmented col pivot_row;
+      let pivot_val = augmented.(col).(col) in
+      Array.map_inplace augmented.(col) ~f:(fun x -> x /. pivot_val);
+      for row = 0 to 2 do
+        if row <> col
+        then (
+          let factor = augmented.(row).(col) in
+          augmented.(row)
+          <- Array.mapi augmented.(row) ~f:(fun i v ->
+               v -. (factor *. augmented.(col).(i))))
+      done)
+  done;
+  ( ( Float.iround_nearest_exn augmented.(0).(3)
+    , Float.iround_nearest_exn augmented.(1).(3)
+    , Float.iround_nearest_exn augmented.(2).(3) )
+  , ( Float.iround_nearest_exn augmented.(0).(4)
+    , Float.iround_nearest_exn augmented.(1).(4)
+    , Float.iround_nearest_exn augmented.(2).(4) ) )
+;;
+
+let p2_linalg = (a * x2026) + (b * y2026) + c, (d * x2026) + (e * y2026) + f
