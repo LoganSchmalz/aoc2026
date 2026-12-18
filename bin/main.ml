@@ -22,5 +22,20 @@ let () =
        ; ","
        ; Int.to_string (snd Day6.p2)
        ; ")"
+       ]);
+  print_endline
+    (String.concat
+       [ "Day7: "
+       ; "("
+       ; fst Day7.p1
+       ; ","
+       ; snd Day7.p1
+       ; ")"
+       ; ", "
+       ; "("
+       ; fst Day7.p2
+       ; ","
+       ; snd Day7.p2
+       ; ")"
        ])
 ;;

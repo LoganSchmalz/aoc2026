@@ -1,4 +1,4 @@
 (executable
  (public_name aoc2026)
  (name main)
- (libraries aoc2026 core re))
+ (libraries aoc2026 core re z3))
