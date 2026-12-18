@@ -37,5 +37,6 @@ let () =
        ; ","
        ; snd Day7.p2
        ; ")"
-       ])
+       ]);
+  print_endline (String.concat [ "Day8: "; Day8.p1; ", "; Day8.p2 ])
 ;;
